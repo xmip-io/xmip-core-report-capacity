@@ -14,6 +14,7 @@
 //! says of each. It reads and changes nothing.
 
 use node::Stage;
+use node::artifact::{self, ArtifactKind};
 use observe::{Counted, FailedMessages, Health, Publication, WorkProcessInstances, grouped};
 use serde_json::Value;
 
@@ -149,7 +150,7 @@ fn queued(scope: &Scope<'_>, failed: &[FailedMessages]) -> Option<Line> {
     };
     let retrying = scope.of(Counted::Retrying)?;
     let held = failed.iter().find(|port| {
-        format!("{}/{}/{}", port.node, Stage::Send.name(), port.send_port) == scope.scope
+        artifact::beneath(&port.node, ArtifactKind::SendPort, &port.send_port) == scope.scope
     });
     let failing = held.map_or(0, |port| port.count);
     let waiting = retrying.saturating_add(failing);
@@ -180,11 +181,10 @@ fn queued(scope: &Scope<'_>, failed: &[FailedMessages]) -> Option<Line> {
 
 /// The row of a Work Process whose queue holds Messages that failed.
 fn failed(publication: &Publication, instances: &WorkProcessInstances) -> Line {
-    let scope = format!(
-        "{}/{}/{}",
-        instances.node,
-        Stage::Process.name(),
-        instances.work_process
+    let scope = artifact::beneath(
+        &instances.node,
+        ArtifactKind::WorkProcess,
+        &instances.work_process,
     );
     let said = publication
         .records

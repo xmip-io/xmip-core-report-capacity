@@ -29,7 +29,7 @@ fn published() -> Publication {
     Publication {
         node: node(),
         records: vec![HealthRecord {
-            scope: format!("{}/send/out", node()),
+            scope: format!("{}/SendPort/out", node()),
             health: Health::Done,
             severity: 50,
             evidence: "2 failed waiting for an operator".to_string(),
@@ -40,10 +40,10 @@ fn published() -> Publication {
             count("storage", Counted::Growth, 2_000),
             count("storage", Counted::Room, 9_000_000),
             count("storage", Counted::Sync, 40),
-            count("send/out", Counted::Messages, 10),
-            count("send/out", Counted::Retrying, 3),
-            count("send/quiet", Counted::Retrying, 0),
-            count("receive/in", Counted::Streams, 12),
+            count("SendPort/out", Counted::Messages, 10),
+            count("SendPort/out", Counted::Retrying, 3),
+            count("SendPort/quiet", Counted::Retrying, 0),
+            count("ReceiveLocation/in", Counted::Streams, 12),
         ],
         failed_messages: vec![FailedMessages {
             node: node(),
@@ -100,12 +100,12 @@ fn the_storage_then_each_queue_with_what_it_holds_and_the_mood_said() {
                 "fine"
             ),
             (
-                "send/out",
+                "SendPort/out",
                 "5 waiting: 3 for a retry, 2 for an operator",
                 "done"
             ),
             (
-                "send/quiet",
+                "SendPort/quiet",
                 "0 waiting: 0 for a retry, 0 for an operator",
                 "fine"
             ),
@@ -128,7 +128,7 @@ fn the_storage_in_full_says_how_fast_it_grows_and_a_queue_what_blocks() {
             .iter()
             .any(|one| one["counted"] == "growth_bytes_per_hour" && one["value"] == 2_000)
     );
-    let out = opened(Some("send/out"))["full"]["says"].clone();
+    let out = opened(Some("SendPort/out"))["full"]["says"].clone();
     assert!(
         out.as_str().is_some_and(|says| says
             .contains("One of those that failed blocks its sequence until an operator acts.")),
