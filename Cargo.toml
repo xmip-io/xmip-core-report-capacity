@@ -1,21 +1,29 @@
 [package]
-name = "xmip-template-rust"
+name = "xmip-core-report-capacity"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/xmip-io/xmip-template-rust"
-description = "Starter template for a Rust Xmip module repository."
-publish.workspace = true
+repository = "https://github.com/xmip-io/xmip-core-report-capacity"
+description = "The Capacity Report: what the node running here keeps in Xmip Storage and how fast it grows, the room left beside it, and what waits in each queue, as the node published it. A Report of xmip-core-report."
 
-[lib]
-path = "src/lib.rs"
-
-# Another estate crate is taken from the root's [workspace.dependencies], by
-# path, under the key the root holds for it, with what is this crate's own
-# beside it (TEMPLATE_SETUP.md, *Depending on another Xmip module*):
-#
-#     xmip-context = { workspace = true }
 [dependencies]
+# The opening every Report answers through: the Probe seam, the
+# Installation it reads, the one reading of a publication into rows
+# (`report::published`) and the one shape it answers (ADR-0072, amendment
+# 2026-12-09).
+report = { workspace = true }
+# What the running node publishes of itself: its figures, its failed
+# Messages and its Work Process instances.
+observe = { workspace = true }
+# The stages a scope sits beneath: process, send.
+node = { workspace = true }
+# What it answers, as the header's JSON, in memory only (ADR-0031 clause 2).
+serde_json = "1"
+
+[dev-dependencies]
+# The test cluster's names, from its `cluster.xmip` (`configure::fixture`;
+# ADR-0056, amendment 2026-10-03): no test writes a cluster or node name.
+configure = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

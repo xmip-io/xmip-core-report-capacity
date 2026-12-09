@@ -1,49 +1,36 @@
-# Xmip repository template — Rust
+# xmip-core-report-capacity
 
-This repository is the starter snapshot for a Rust Xmip module repository. It is
-not an Xmip runtime capability.
+The Capacity Report: what the node running here keeps in Xmip Storage and
+how fast it grows, the room left beside it, and what waits in each queue.
+A Report of [xmip-core-report](https://github.com/xmip-io/xmip-core-report),
+a module of its own as every Report is (ADR-0072, amendment 2026-12-09),
+one of Xmip's own, which xmip-core-operate carries into the runtime's list
+(`operate::reports`).
 
-For a .NET 11 surface — the PowerShell module, the desktop graphical user
-interface (GUI) in .NET Multi-platform App UI (MAUI) or the Blazor web GUI
-— use
-[xmip-template-dotnet](https://github.com/xmip-io/xmip-template-dotnet)
-instead. Architecture decision record ADR-0014: those surfaces are .NET 11
-over the C application binary interface (ABI); the command line is Rust, on
-the runtime's traits (amendments 2026-10-12 and 2026-11-17).
+## What it reads
 
-A repository generated from this template has independent history. Later
-template changes do not rewrite generated repositories, but for one file:
-`.github/workflows/verify.yml`, which `Sync-XmipEstate -Workflow` writes from
-here into every module, and `test/Workflow.Test.ps1` in the estate holds the
-same.
+A Report of data that already exists, which the runtime reads itself from
+the node running on this computer, as the Throughput and latency Report
+([xmip-core-report-throughput](https://github.com/xmip-io/xmip-core-report-throughput))
+does, through the one reading of a publication into rows,
+`report::published` (ADR-0072, amendment 2026-12-09; `src/lib.rs`). A row
+for its Storage, where the node keeps Xmip Storage's files: the bytes they
+take (`stored_bytes`), how fast they grew since the node started, in bytes
+an hour (`growth_bytes_per_hour`), and the room left where it keeps them
+(`room_bytes`), all at `<node>/storage`. Then a row per Send Port's queue,
+what waits in it as Xmip Storage counts it — for a retry's due time, and
+failed, for an operator's Retry or Dismiss, saying where one blocks its
+sequence — and a row per Work Process whose queue holds Messages that
+failed. Its states are the moods the node says: *done*, *exhausted*,
+*stressed*, *holding*, *working*, *paused*, *fine*, the tally in that
+order.
 
-## Before implementation
+## Opening it
 
-Follow [TEMPLATE_SETUP.md](TEMPLATE_SETUP.md), and item 3 first. The new
-repository must be classified and declared in the authoritative Xmip
-architecture manifest before its responsibility or dependencies are treated as
-accepted architecture.
+`xmip report Capacity --configuration <path>`, `Get-XmipReport -Name
+Capacity -Configuration <path>` and the Reports view open it.
 
-## Building
+## Tests
 
-A module builds only inside the Xmip estate. Mounted there, it is a member of
-the estate's one Cargo workspace and takes its version, edition, license,
-publish setting and lints from the estate's root `Cargo.toml`, and its
-toolchain from the root's `rust-toolchain.toml` (ADR-0016, amendment
-2026-11-27); it writes its own only where it differs.
-
-## Shared governance
-
-Repository-specific licensing remains explicit in [LICENSE](LICENSE).
-Contribution, security, support, issue and pull-request defaults are inherited
-from [xmip-io/.github](https://github.com/xmip-io/.github) when they are
-not overridden locally.
-
-## Verification
-
-The included workflow is manual-only and calls the versioned shared workflow at
-`xmip-io/.github@v1`. It does not run on pushes, pull requests or a
-schedule.
-
-The ordered stages are formatting, semantic analysis, linting, compilation and
-linking, and test execution. Packaging and publishing are not configured.
+`src/tests.rs`, over the one installation a test composes
+(`report::fixture::Composed`), publishing what a test says.
