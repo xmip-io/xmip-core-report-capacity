@@ -24,6 +24,8 @@ serde_json = "1"
 # The test cluster's names, from its `cluster.xmip` (`configure::fixture`;
 # ADR-0056, amendment 2026-10-03): no test writes a cluster or node name.
 configure = { workspace = true, features = ["test-support"] }
+# The installation every test composes (`report::fixture`).
+report = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

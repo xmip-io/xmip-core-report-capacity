@@ -75,9 +75,10 @@ impl Probe for CapacityReport {
     }
 }
 
-/// What `publication`, the one node `node` publishes now, says it holds.
+/// What `publication`, the one node `node` publishes now, says it holds:
+/// each row borrows its name and its figures from `publication`.
 #[must_use]
-pub fn sheet(node: &str, publication: &Publication) -> Sheet {
+pub fn sheet<'p>(node: &str, publication: &'p Publication) -> Sheet<'p> {
     let scoped = scopes(publication);
     let stores = scoped.iter().filter_map(stored);
     let queues = scoped
@@ -89,7 +90,7 @@ pub fn sheet(node: &str, publication: &Publication) -> Sheet {
         .filter(|instances| instances.failed_count > 0)
         .map(|instances| failed(publication, instances));
     Sheet {
-        title: format!("What node {node} holds now, as it measured it"),
+        title: format!("What node {node} holds now, as it measured it").into(),
         row: ROW,
         detail: DETAIL,
         states: &MOODS,
@@ -97,8 +98,18 @@ pub fn sheet(node: &str, publication: &Publication) -> Sheet {
     }
 }
 
+/// Whether `scope` is `<node>/<stage>/<name>`, read in place.
+fn is_at(scope: &str, node: &str, stage: Stage, name: &str) -> bool {
+    scope
+        .strip_prefix(node)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .and_then(|rest| rest.strip_prefix(stage.name()))
+        .and_then(|rest| rest.strip_prefix('/'))
+        .is_some_and(|rest| rest == name)
+}
+
 /// The row of a Storage, where `scope` is one and the node measured it.
-fn stored(scope: &Scope<'_>) -> Option<Line> {
+fn stored<'p>(scope: &Scope<'p>) -> Option<Line<'p>> {
     if scope.beneath.rsplit('/').next() != Some(STORAGE) {
         return None;
     }
@@ -106,8 +117,8 @@ fn stored(scope: &Scope<'_>) -> Option<Line> {
     if kept.is_none() && room.is_none() {
         return None;
     }
-    let mut detail = Vec::new();
-    let mut says = Vec::new();
+    let mut detail = Vec::with_capacity(2);
+    let mut says = Vec::with_capacity(2);
     if let Some(kept) = kept {
         detail.push(format!("{} bytes kept", grouped(kept)));
         let growth = scope
@@ -131,10 +142,10 @@ fn stored(scope: &Scope<'_>) -> Option<Line> {
         ));
     }
     Some(Line {
-        name: scope.beneath.to_string(),
-        detail: detail.join(", "),
+        name: scope.beneath.into(),
+        detail: detail.join(", ").into(),
         state: scope.state(),
-        says: scope.told(says.join(" ")),
+        says: scope.told(says.join(" ")).into(),
         behind: scope.behind(),
         actions: Vec::new(),
     })
@@ -143,14 +154,14 @@ fn stored(scope: &Scope<'_>) -> Option<Line> {
 /// The row of a Send Port's queue, where `scope` is a Send Port: what
 /// waits in it for a retry, from its figures, and failed for an operator,
 /// from `failed`, what the node publishes of each Port's failed Messages.
-fn queued(scope: &Scope<'_>, failed: &[FailedMessages]) -> Option<Line> {
+fn queued<'p>(scope: &Scope<'p>, failed: &[FailedMessages]) -> Option<Line<'p>> {
     let (Stage::Send, name) = scope.staged()? else {
         return None;
     };
     let retrying = scope.of(Counted::Retrying)?;
-    let held = failed.iter().find(|port| {
-        format!("{}/{}/{}", port.node, Stage::Send.name(), port.send_port) == scope.scope
-    });
+    let held = failed
+        .iter()
+        .find(|port| is_at(scope.whole, &port.node, Stage::Send, &port.send_port));
     let failing = held.map_or(0, |port| port.count);
     let waiting = retrying.saturating_add(failing);
     let mut says = format!(
@@ -164,43 +175,46 @@ fn queued(scope: &Scope<'_>, failed: &[FailedMessages]) -> Option<Line> {
         says.push_str(" One of those that failed blocks its sequence until an operator acts.");
     }
     Some(Line {
-        name: scope.beneath.to_string(),
+        name: scope.beneath.into(),
         detail: format!(
             "{} waiting: {} for a retry, {} for an operator",
             grouped(waiting),
             grouped(retrying),
             grouped(failing)
-        ),
+        )
+        .into(),
         state: scope.state(),
-        says: scope.told(says),
+        says: scope.told(says).into(),
         behind: scope.behind(),
         actions: Vec::new(),
     })
 }
 
 /// The row of a Work Process whose queue holds Messages that failed.
-fn failed(publication: &Publication, instances: &WorkProcessInstances) -> Line {
-    let scope = format!(
-        "{}/{}/{}",
-        instances.node,
-        Stage::Process.name(),
-        instances.work_process
-    );
+fn failed<'p>(publication: &'p Publication, instances: &WorkProcessInstances) -> Line<'p> {
     let said = publication
         .records
         .iter()
-        .find(|record| record.scope == scope)
+        .find(|record| {
+            is_at(
+                &record.scope,
+                &instances.node,
+                Stage::Process,
+                &instances.work_process,
+            )
+        })
         .map_or(Health::Fine, |record| record.health);
     let failing = grouped(instances.failed_count);
     Line {
-        name: format!("Work Process {}", instances.work_process),
-        detail: format!("{failing} failed, for an operator"),
+        name: format!("Work Process {}", instances.work_process).into(),
+        detail: format!("{failing} failed, for an operator").into(),
         state: said.word(),
         says: format!(
             "The queue of the Work Process {} holds {failing} Messages that failed, waiting for \
              an operator's Retry or Dismiss.",
             instances.work_process
-        ),
+        )
+        .into(),
         behind: Vec::new(),
         actions: Vec::new(),
     }
