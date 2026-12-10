@@ -128,7 +128,7 @@ fn the_storage_in_full_says_how_fast_it_grows_and_a_queue_what_blocks() {
             .iter()
             .any(|one| one["counted"] == "growth_bytes_per_hour" && one["value"] == 2_000)
     );
-    let out = opened(Some("SendPort/out"))["full"]["says"].clone();
+    let out = opened(Some("SendPort/out"))["full"]["says"].take();
     assert!(
         out.as_str().is_some_and(|says| says
             .contains("One of those that failed blocks its sequence until an operator acts.")),
